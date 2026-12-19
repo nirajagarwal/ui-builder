@@ -405,6 +405,7 @@ export function PageConfigPanel({
 }) {
   const { library, layers, appearance, data } = tabsContent;
   const tabCount = 1 + (library ? 1 : 0) + (appearance ? 1 : 0) + (data ? 1 : 0);
+  const tabTriggerClass = "px-1.5 text-xs md:text-sm";
   const tabsListStyle = { gridTemplateColumns: `repeat(${tabCount}, minmax(0, 1fr))` };
   
   return (
@@ -414,10 +415,10 @@ export function PageConfigPanel({
       className={className}
     >
       <TabsList className="grid mx-4" style={tabsListStyle}>
-        {library && <TabsTrigger value="library">{library.title}</TabsTrigger>}
-        <TabsTrigger value="layers">{layers.title}</TabsTrigger>
-        {appearance && <TabsTrigger value="appearance">{appearance.title}</TabsTrigger>}
-        {data && <TabsTrigger value="variables">{data.title}</TabsTrigger>}
+        {library && <TabsTrigger value="library" className={tabTriggerClass}>{library.title}</TabsTrigger>}
+        <TabsTrigger value="layers" className={tabTriggerClass}>{layers.title}</TabsTrigger>
+        {appearance && <TabsTrigger value="appearance" className={tabTriggerClass}>{appearance.title}</TabsTrigger>}
+        {data && <TabsTrigger value="variables" className={tabTriggerClass}>{data.title}</TabsTrigger>}
       </TabsList>
       {library && (
         <TabsContent value="library" className="mt-2">

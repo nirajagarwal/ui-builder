@@ -129,6 +129,10 @@ export const CommandPalette: React.FC = () => {
   return (
     <>
       <CommandDialog open={open} onOpenChange={setOpen}>
+        <DialogTitle className="sr-only">Command palette</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search commands and components, then press Enter to run.
+        </DialogDescription>
         <CommandInput placeholder="Type a command or search components…" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
