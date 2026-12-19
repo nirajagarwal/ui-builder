@@ -20,6 +20,9 @@ import { useKeyboardShortcutsDnd } from '@/lib/ui-builder/hooks/use-keyboard-sho
 // Re-export the contexts and hooks for backward compatibility
 export { useDndContext, useComponentDragContext };
 
+/** True when a DndContextProvider already exists higher in the tree. */
+const DndProviderPresenceContext = React.createContext(false);
+
 interface DndContextProviderProps {
   children: ReactNode;
 }
@@ -133,6 +136,7 @@ export const DndContextProvider: React.FC<DndContextProviderProps> = ({ children
   }, [stopAutoScroll]);
 
   return (
+    <DndProviderPresenceContext.Provider value={true}>
     <DndContextStateContext.Provider value={contextValue}>
       <ComponentDragContext.Provider value={componentDragContextValue}>
         <DndContext
@@ -143,7 +147,7 @@ export const DndContextProvider: React.FC<DndContextProviderProps> = ({ children
           onDragCancel={handleDragCancel}
         >
           {children}
-          <TransformAwareDragOverlay>
+          <TransformAwareDragOverlay usePortal={!newComponentType}>
             {(activeLayerId || newComponentType) ? (
               <DragOverlayContent 
                 layerId={activeLayerId || undefined} 
@@ -154,6 +158,18 @@ export const DndContextProvider: React.FC<DndContextProviderProps> = ({ children
         </DndContext>
       </ComponentDragContext.Provider>
     </DndContextStateContext.Provider>
+    </DndProviderPresenceContext.Provider>
   );
+};
+
+/**
+ * Wraps children in a DndContextProvider only if none exists above.
+ * Lets panels outside the canvas (e.g. the component library) share one drag context
+ * while keeping custom editor panels working standalone.
+ */
+export const MaybeDndContextProvider: React.FC<DndContextProviderProps> = ({ children }) => {
+  const hasProvider = React.useContext(DndProviderPresenceContext);
+  if (hasProvider) return <>{children}</>;
+  return <DndContextProvider>{children}</DndContextProvider>;
 };
 

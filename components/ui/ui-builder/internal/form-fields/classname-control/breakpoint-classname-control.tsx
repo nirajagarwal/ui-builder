@@ -14,6 +14,7 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
+import { useEditorStore } from "@/lib/ui-builder/store/editor-store";
 import type { ClassNameControlProfile } from "@/components/ui/ui-builder/internal/form-fields/classname-control/config";
 
 interface BreakpointClassNameControlProps {
@@ -52,6 +53,14 @@ export const BreakpointClassNameControl = ({
   const [classString, setClassString] = useState(value || "");
   // State for the tab
   const [tab, setTab] = useState<"base" | "md">("base");
+
+  // Follow the canvas breakpoint: editing the Mobile frame targets base styles, while the
+  // Tablet/Desktop frames target the md: overrides that actually render there.
+  const previewMode = useEditorStore((s) => s.previewMode);
+  useEffect(() => {
+    if (previewMode === "mobile") setTab("base");
+    else if (previewMode === "tablet" || previewMode === "desktop") setTab("md");
+  }, [previewMode]);
 
   // Sync classString with value prop (uncontrolled to controlled fix)
   useEffect(() => {
@@ -152,7 +161,7 @@ export const BreakpointClassNameControl = ({
               <TooltipTrigger asChild>
                 <div className="flex items-center">
                   <span className="overflow-hidden text-ellipsis whitespace-nowrap text-nowrap">
-                    Tablet & Desktop
+                    Tablet+
                   </span>
                   {md && (
                     <Badge className="ml-1 justify-center text-center px-[3px] h-[18px] min-w-[18px] !text-[10px]">
@@ -162,7 +171,7 @@ export const BreakpointClassNameControl = ({
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                Overrides for screens larger than 768px (md:*)
+                Tablet & Desktop: overrides for screens 768px and wider (md:*)
               </TooltipContent>
             </Tooltip>
           </TabsTrigger>

@@ -16,7 +16,8 @@ import {
 } from "react-zoom-pan-pinch";
 
 import LayerRenderer from "@/components/ui/ui-builder/layer-renderer";
-import { DndContextProvider, useComponentDragContext } from "@/lib/ui-builder/context/dnd-context";
+import { MaybeDndContextProvider, useComponentDragContext } from "@/lib/ui-builder/context/dnd-context";
+import { useDndContext } from "@/lib/ui-builder/context/dnd-contexts";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/lib/ui-builder/store/editor-store";
 import { AddComponentsPopover } from "@/components/ui/ui-builder/internal/components/add-component-popover";
@@ -24,6 +25,8 @@ import { Button } from "@/components/ui/button";
 import { ResizableWrapper } from "@/components/ui/ui-builder/internal/canvas/resizable-wrapper";
 import AutoFrame from "@/components/ui/ui-builder/internal/canvas/auto-frame";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { CanvasToolbar } from "@/components/ui/ui-builder/internal/components/canvas-toolbar";
+import { CanvasBreadcrumb } from "@/components/ui/ui-builder/internal/components/canvas-breadcrumb";
 import { LayerContextMenuPortal } from "@/components/ui/ui-builder/internal/components/layer-context-menu-portal";
 
 // Static style objects to prevent recreation on every render
@@ -45,15 +48,103 @@ const TRANSFORM_DIV_STYLE = {
 const WHEEL_CONFIG = { step: 0.1 } as const;
 const DOUBLE_CLICK_CONFIG = { disabled: false } as const;
 
-const ZoomControls: React.FC<{ onPointerEventsToggle: (enabled: boolean) => void; pointerEventsEnabled: boolean }> = ({ 
+type FitFn = () => void;
+
+const FIT_PADDING = 24;
+const TRANSFORM_PADDING = 50; // matches TRANSFORM_DIV_STYLE padding
+const MIN_FIT_SCALE = 0.1;
+
+/**
+ * Computes the scale/offset that centers a frame of `frameWidth` inside the container.
+ * Never scales above 100%.
+ */
+export function computeFitTransform(
+  containerWidth: number,
+  frameWidth: number
+): { x: number; y: number; scale: number } {
+  const available = Math.max(containerWidth - FIT_PADDING * 2, 1);
+  const scale = Math.min(1, Math.max(MIN_FIT_SCALE, available / Math.max(frameWidth, 1)));
+  const x = (containerWidth - frameWidth * scale) / 2 - TRANSFORM_PADDING * scale;
+  const y = FIT_PADDING - TRANSFORM_PADDING * scale;
+  return { x, y, scale };
+}
+
+/**
+ * Lives inside TransformWrapper. Fits the frame to the available canvas space
+ * whenever the preview mode or container size changes, and exposes `fit` for the Reset button.
+ */
+const FitController: React.FC<{
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  frameWidth: number;
+  fitRef: React.MutableRefObject<FitFn | null>;
+  refitKey: string;
+}> = ({ containerRef, frameWidth, fitRef, refitKey }) => {
+  const { setTransform } = useControls();
+  const frameWidthRef = useRef(frameWidth);
+  frameWidthRef.current = frameWidth;
+  // Keep the library function in a ref so `fit` stays referentially stable
+  const setTransformRef = useRef(setTransform);
+  setTransformRef.current = setTransform;
+  const canFit = typeof setTransform === "function";
+
+  const fit = useCallback(() => {
+    const el = containerRef.current;
+    const set = setTransformRef.current;
+    if (!el || typeof set !== "function") return;
+    const width = el.clientWidth;
+    if (!width) return;
+    const { x, y, scale } = computeFitTransform(width, frameWidthRef.current);
+    set(x, y, scale, 200);
+  }, [containerRef]);
+
+  useEffect(() => {
+    fitRef.current = canFit ? fit : null;
+    return () => {
+      fitRef.current = null;
+    };
+  }, [fit, fitRef, canFit]);
+
+  // Refit when the preview mode changes
+  useEffect(() => {
+    const id = setTimeout(fit, 50);
+    return () => clearTimeout(id);
+  }, [fit, refitKey]);
+
+  // Refit when the container is resized (panel drag, window resize)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let timeout: ReturnType<typeof setTimeout>;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timeout);
+      timeout = setTimeout(fit, 120);
+    });
+    observer.observe(el);
+    return () => {
+      clearTimeout(timeout);
+      observer.disconnect();
+    };
+  }, [containerRef, fit]);
+
+  return null;
+};
+
+const ZoomControls: React.FC<{ onPointerEventsToggle: (enabled: boolean) => void; pointerEventsEnabled: boolean; fitRef?: React.MutableRefObject<FitFn | null> }> = ({ 
   onPointerEventsToggle, 
-  pointerEventsEnabled 
+  pointerEventsEnabled,
+  fitRef,
 }) => {
   const { zoomIn, zoomOut, resetTransform } = useControls();
 
   const handleZoomIn = useCallback(() => zoomIn(), [zoomIn]);
   const handleZoomOut = useCallback(() => zoomOut(), [zoomOut]);
-  const handleReset = useCallback(() => resetTransform(), [resetTransform]);
+  const handleReset = useCallback(() => {
+    if (fitRef?.current) {
+      fitRef.current();
+    } else {
+      resetTransform();
+    }
+  }, [resetTransform, fitRef]);
   const handleTogglePointerEvents = useCallback(() => {
     onPointerEventsToggle(!pointerEventsEnabled);
   }, [onPointerEventsToggle, pointerEventsEnabled]);
@@ -108,7 +199,7 @@ const ZoomControls: React.FC<{ onPointerEventsToggle: (enabled: boolean) => void
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top">
-            <p>Reset zoom and position</p>
+            <p>Fit to screen</p>
           </TooltipContent>
         </Tooltip>
         
@@ -159,7 +250,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({ className }) => {
   );
 
   return (
-    <DndContextProvider>
+    <MaybeDndContextProvider>
       <EditorPanelContent
         className={className}
         selectedLayerId={selectedLayerId}
@@ -173,7 +264,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({ className }) => {
         autoZoomToSelected={false}
         onSelectElement={onSelectElement}
       />
-    </DndContextProvider>
+    </MaybeDndContextProvider>
   );
 };
 
@@ -208,6 +299,7 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
   onSelectElement,
 }) => {
   const { isDragging: isComponentDragging } = useComponentDragContext();
+  const { newComponentType } = useDndContext();
   const [resizing, setResizing] = useState(false);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({ 
     width: 1000, 
@@ -215,14 +307,26 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
   });
   const [pointerEventsEnabled, setPointerEventsEnabled] = useState(true);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<FitFn | null>(null);
   
   const handleResizingChange = useCallback((isDragging: boolean) => {
     setResizing(isDragging);
   }, []);
 
   const handleSizeChange = useCallback((width: number, height: number) => {
-    setFrameSize({ width, height });
+    setFrameSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
   }, []);
+
+  // Pixel width of the frame for the active preview mode (used to fit it on screen)
+  const fitFrameWidth = useMemo(() => {
+    switch (previewMode) {
+      case "mobile": return 390;
+      case "tablet": return 768;
+      case "desktop": return 1440;
+      default: return frameSize.width;
+    }
+  }, [previewMode, frameSize.width]);
 
   const handlePointerEventsToggle = useCallback((enabled: boolean) => {
     setPointerEventsEnabled(enabled);
@@ -290,8 +394,10 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
   const autoFrameProps = useMemo(() => ({
     height: frameSize.height,
     className: cn("shadow-lg", widthClass, heightClass),
-    pointerEventsEnabled: pointerEventsEnabled
-  }), [frameSize.height, widthClass, heightClass, pointerEventsEnabled]);
+    // While dragging a new component in from outside, the iframe must not swallow pointer
+    // events or the parent document stops receiving pointermove/pointerup.
+    pointerEventsEnabled: pointerEventsEnabled && !newComponentType
+  }), [frameSize.height, widthClass, heightClass, pointerEventsEnabled, newComponentType]);
 
   // Memoize LayerRenderer props
   const layerRendererProps = useMemo(() => ({
@@ -365,6 +471,7 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
   return (
     <div
       id="editor-panel-container"
+      ref={containerRef}
       className={cn(
         "flex flex-col relative size-full bg-fixed bg-[radial-gradient(hsl(var(--border))_1px,hsl(var(--primary)/0.05)_1px)] [background-size:16px_16px] will-change-auto",
         className
@@ -385,6 +492,13 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
         <ZoomControls 
           onPointerEventsToggle={handlePointerEventsToggle}
           pointerEventsEnabled={pointerEventsEnabled}
+          fitRef={fitRef}
+        />
+        <FitController
+          containerRef={containerRef}
+          frameWidth={fitFrameWidth}
+          fitRef={fitRef}
+          refitKey={previewMode}
         />
         {autoZoomToSelected && <AutoZoomToSelected 
             selectedLayerId={selectedLayerId} 
@@ -403,6 +517,26 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
           </div>
         </TransformComponent>
       </TransformWrapper>
+      {Array.isArray(layers) && layers.length === 0 && (
+        <div
+          data-testid="canvas-empty-state"
+          className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center"
+        >
+          <div className="max-w-xs rounded-xl border border-dashed bg-background/90 p-6 text-center shadow-sm">
+            <h3 className="text-base font-semibold">This page is empty</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Pick a component or block from the <strong>Add</strong> tab, drag it onto the canvas,
+              or press <kbd className="rounded border bg-muted px-1 text-xs">⌘K</kbd> to search.
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="pointer-events-none absolute top-3 left-0 right-0 z-[1000] flex justify-center">
+        <CanvasToolbar className="pointer-events-auto" />
+      </div>
+      <div className="pointer-events-none absolute bottom-4 left-16 right-44 z-[1000] flex justify-center">
+        <CanvasBreadcrumb className="pointer-events-auto" />
+      </div>
       <AddComponentsPopover parentLayerId={selectedPageId} enableDragToCanvas>
         <Button
           variant="secondary"

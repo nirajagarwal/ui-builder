@@ -74,6 +74,9 @@ jest.mock("@/lib/ui-builder/context/dnd-context", () => ({
   DndContextProvider: ({ children }: any) => (
     <div data-testid="dnd-context-provider">{children}</div>
   ),
+  MaybeDndContextProvider: ({ children }: any) => (
+    <div data-testid="dnd-context-provider">{children}</div>
+  ),
   useComponentDragContext: jest.fn(() => ({ isDragging: false })),
 }));
 

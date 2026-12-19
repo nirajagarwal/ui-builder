@@ -367,7 +367,7 @@ export function AddComponentsPopover({
 /**
  * Clone a layer tree with new unique IDs
  */
-function cloneLayerWithNewIds(layer: ComponentLayer): ComponentLayer {
+export function cloneLayerWithNewIds(layer: ComponentLayer): ComponentLayer {
   const newId = generateUniqueId();
   
   let newChildren: ComponentLayer["children"];
@@ -640,7 +640,7 @@ const ComponentPreview = memo(({
 ComponentPreview.displayName = "ComponentPreview";
 
 // @components/ui/ui-builder becomes Components UI Builder
-function formatCategoryName(name: string) {
+export function formatCategoryName(name: string) {
   const words = name.split("/");
   const lastWord = words[words.length - 1];
   return lastWord?.replace(/-/g, " ").replace(/\b\w/g, char => char.toUpperCase()) ?? "";

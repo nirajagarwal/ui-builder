@@ -8,7 +8,20 @@ import {
   GripVertical,
   MoreVertical,
   Plus,
+  Box,
+  LayoutGrid,
+  Type,
+  MousePointerClick,
+  Image as ImageIcon,
+  TextCursorInput,
+  Smile,
+  Component,
 } from "lucide-react";
+import {
+  getLayerIconKind,
+  getLayerTextPreview,
+  type LayerIconKind,
+} from "@/lib/ui-builder/utils/layer-label";
 import { cn } from "@/lib/utils";
 import { hasLayerChildren } from "@/lib/ui-builder/store/layer-utils";
 import type { ComponentLayer } from "@/components/ui/ui-builder/types";
@@ -24,6 +37,18 @@ import { useEditorStore } from "@/lib/ui-builder/store/editor-store";
 import { canComponentAcceptChildren } from "@/lib/ui-builder/store/schema-utils";
 import { useGlobalLayerActions } from "@/lib/ui-builder/hooks/use-layer-actions";
 import { useLayerStore } from "@/lib/ui-builder/store/layer-store";
+
+const LAYER_ICONS: Record<LayerIconKind, React.ComponentType<{ className?: string }>> = {
+  page: Box,
+  container: Box,
+  grid: LayoutGrid,
+  text: Type,
+  button: MousePointerClick,
+  image: ImageIcon,
+  input: TextCursorInput,
+  icon: Smile,
+  generic: Component,
+};
 
 interface TreeRowNodeProps {
   node: ComponentLayer;
@@ -92,6 +117,9 @@ export const TreeRowNode: React.FC<TreeRowNodeProps> = memo(({
 
   const { key, ...rest } = nodeAttributes;
 
+  const preview = useMemo(() => (node ? getLayerTextPreview(node) : null), [node]);
+  const TypeIcon = node ? LAYER_ICONS[getLayerIconKind(node.type)] : Component;
+
   if (!node) {
     return null;
   }
@@ -137,13 +165,19 @@ export const TreeRowNode: React.FC<TreeRowNodeProps> = memo(({
           <div
             className={cn(
               "w-4 h-full flex items-center justify-center cursor-move opacity-0 rounded group-hover:opacity-100 hover:bg-muted-foreground hover:text-muted transition-opacity duration-200 ease-in-out",
-              popoverOrMenuOpen ? "opacity-100" : "opacity-0"
+              popoverOrMenuOpen ? "opacity-100" : "opacity-30"
             )}
             draggable={draggable}
           >
             <GripVertical className="size-4" />
           </div>
-          {node.name}
+          <TypeIcon className="size-3.5 mr-1.5 shrink-0 opacity-70" aria-hidden />
+          <span>{node.name}</span>
+          {preview && (
+            <span className="ml-2 max-w-[140px] truncate text-xs font-normal text-muted-foreground/70">
+              “{preview}”
+            </span>
+          )}
         </Button>
       )}
       {canRenderAddChild && (

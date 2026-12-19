@@ -35,6 +35,9 @@ import type {
 } from "@/components/ui/ui-builder/types";
 import { TailwindThemePanel } from "@/components/ui/ui-builder/internal/tailwind-theme-panel";
 import { ConfigPanel } from "@/components/ui/ui-builder/internal/config-panel";
+import { ComponentLibrary } from "@/components/ui/ui-builder/internal/components/component-library";
+import { DndContextProvider } from "@/lib/ui-builder/context/dnd-context";
+import { CommandPalette } from "@/components/ui/ui-builder/internal/components/command-palette";
 import { VariablesPanel } from "@/components/ui/ui-builder/internal/variables-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -43,6 +46,8 @@ import { Toaster } from "@/components/ui/sonner";
  * TabsContentConfig defines the structure for the content of the page config panel tabs.
  */
 export interface TabsContentConfig {
+  /** Persistent component library (drag or click to add). Rendered as the first tab when provided. */
+  library?: { title: string; content: React.ReactNode };
   layers: { title: string; content: React.ReactNode };
   appearance?: { title: string; content: React.ReactNode };
   data?: { title: string; content: React.ReactNode };
@@ -283,21 +288,21 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
       panels.push({
         title: "Page Config",
         content: panelConfig.pageConfigPanel,
-        defaultSize: showRightPanel ? 25 : 33,
+        defaultSize: showRightPanel ? 20 : 25,
       });
     }
     
     panels.push({
       title: "UI Editor",
       content: panelConfig.editorPanel,
-      defaultSize: showLeftPanel && showRightPanel ? 50 : (showLeftPanel || showRightPanel ? 67 : 100),
+      defaultSize: showLeftPanel && showRightPanel ? 60 : (showLeftPanel || showRightPanel ? 75 : 100),
     });
     
     if (showRightPanel) {
       panels.push({
         title: "Props",
         content: panelConfig.propsPanel,
-        defaultSize: showLeftPanel ? 25 : 33,
+        defaultSize: showLeftPanel ? 20 : 25,
       });
     }
     
@@ -330,7 +335,11 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
       className="flex flex-col w-full flex-grow h-dvh"
     >
       {panelConfig.navBar}
+      <CommandPalette />
       {/* Desktop Layout */}
+      {/* Each layout gets its own DnD context: both are mounted (one is CSS-hidden), and
+          sharing one context would make their drop zones collide on identical ids. */}
+      <DndContextProvider>
       <div className="hidden md:flex flex-1 overflow-hidden">
         <ResizablePanelGroup
           direction="horizontal"
@@ -350,7 +359,9 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
           ))}
         </ResizablePanelGroup>
       </div>
+      </DndContextProvider>
       {/* Mobile Layout */}
+      <DndContextProvider>
       <div className="flex size-full flex-col md:hidden overflow-hidden ">
         {selectedPanel?.content}
         <div className="absolute bottom-4 left-4 right-4 z-50">
@@ -372,6 +383,7 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
           </div>
         </div>
       </div>
+      </DndContextProvider>
     </div>
   );
 }
@@ -391,20 +403,28 @@ export function PageConfigPanel({
   className: string;
   tabsContent: TabsContentConfig;
 }) {
-  const { layers, appearance, data } = tabsContent;
-  const tabCount = 1 + (appearance ? 1 : 0) + (data ? 1 : 0);
+  const { library, layers, appearance, data } = tabsContent;
+  const tabCount = 1 + (library ? 1 : 0) + (appearance ? 1 : 0) + (data ? 1 : 0);
+  const tabTriggerClass = "px-1.5 text-xs md:text-sm";
+  const tabsListStyle = { gridTemplateColumns: `repeat(${tabCount}, minmax(0, 1fr))` };
   
   return (
     <Tabs
       data-testid="page-config-panel"
-      defaultValue="layers"
+      defaultValue={library ? "library" : "layers"}
       className={className}
     >
-      <TabsList className={`grid grid-cols-${tabCount} mx-4`}>
-        <TabsTrigger value="layers">{layers.title}</TabsTrigger>
-        {appearance && <TabsTrigger value="appearance">{appearance.title}</TabsTrigger>}
-        {data && <TabsTrigger value="variables">{data.title}</TabsTrigger>}
+      <TabsList className="grid mx-4" style={tabsListStyle}>
+        {library && <TabsTrigger value="library" className={tabTriggerClass}>{library.title}</TabsTrigger>}
+        <TabsTrigger value="layers" className={tabTriggerClass}>{layers.title}</TabsTrigger>
+        {appearance && <TabsTrigger value="appearance" className={tabTriggerClass}>{appearance.title}</TabsTrigger>}
+        {data && <TabsTrigger value="variables" className={tabTriggerClass}>{data.title}</TabsTrigger>}
       </TabsList>
+      {library && (
+        <TabsContent value="library" className="mt-2">
+          {library.content}
+        </TabsContent>
+      )}
       <TabsContent value="layers">
         {layers.content}
       </TabsContent>
@@ -450,6 +470,7 @@ export function defaultConfigTabsContent(
   );
 
   return {
+    library: { title: "Add", content: <ComponentLibrary className="h-[calc(100dvh-10rem)]" /> },
     layers: { title: "Layers", content: <LayersPanel /> },
     appearance: { title: "Appearance", content: (
       <div className="py-2 px-4 gap-2 flex flex-col overflow-y-auto overflow-x-auto">
@@ -503,7 +524,7 @@ export const getDefaultPanelConfigValues = ( tabsContent: TabsContentConfig, nav
       />
     ),
     propsPanel: (
-      <PropsPanel className="px-4 pt-4 pb-20 md:pb-4 overflow-y-auto relative size-full" />
+      <PropsPanel className="px-4 pt-4 pb-20 md:pb-0 overflow-y-auto relative size-full" />
     ),
   };
 };

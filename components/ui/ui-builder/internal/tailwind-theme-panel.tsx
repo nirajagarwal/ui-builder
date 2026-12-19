@@ -48,7 +48,7 @@ export function TailwindThemePanel() {
       <Toggle
         variant="outline"
         onPressedChange={handleOnToggle}
-        aria-label="Toggle italic"
+        aria-label="Toggle custom theme"
       >
         {isCustomTheme ? "Use Default Theme" : "Use Custom Theme"}
       </Toggle>

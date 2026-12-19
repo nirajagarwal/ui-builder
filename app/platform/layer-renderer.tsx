@@ -422,7 +422,7 @@ const initialLayers: ComponentLayer[] = [{
                 "type": "img",
                 "name": "img",
                 "props": {
-                  "src": "https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExamVtbm1wdGhpazFoY2VkMDc0d2VkMWNjajJmNjkxMmxnYnpvZGd0YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/11ISwbgCxEzMyY/giphy.gif",
+                  "src": "/demo-hero.svg",
                   "className": "w-full"
                 },
                 "children": []

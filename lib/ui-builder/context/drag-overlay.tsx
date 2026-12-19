@@ -6,7 +6,12 @@ import { useLayerStore } from '@/lib/ui-builder/store/layer-store';
 // Custom DragOverlay that renders inside the transform container
 export const TransformAwareDragOverlay: React.FC<{ 
   children: React.ReactNode;
-}> = ({ children }) => {
+  /**
+   * When false, render a plain viewport-fixed DragOverlay (used for drags that start outside
+   * the transformed canvas, e.g. from the component library, so it tracks the cursor exactly).
+   */
+  usePortal?: boolean;
+}> = ({ children, usePortal = true }) => {
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
 
   // Create a positioned overlay that follows the mouse within the transform context
@@ -33,7 +38,7 @@ export const TransformAwareDragOverlay: React.FC<{
   }, []);
 
   // Render the overlay inside the transformed container using a portal
-  if (!mountNode) {
+  if (!mountNode || !usePortal) {
     return (
       <DragOverlay dropAnimation={null}>
         {children}
