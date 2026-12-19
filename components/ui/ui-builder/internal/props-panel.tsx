@@ -332,12 +332,12 @@ const ComponentPropsAutoForm: React.FC<ComponentPropsAutoFormProps> = ({
       fieldConfig={autoFormFieldConfig}
       className="space-y-4 mt-4"
     >
-      <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex gap-2 border-t bg-background px-1 pt-3 pb-1">
+      <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap gap-2 border-t bg-background px-1 pt-3 pb-1">
       {(!isPage || allowPagesCreation) && (
         <Button
           type="button"
           variant="secondary"
-          className="flex-1"
+          className="flex-1 min-w-fit"
           onClick={handleDuplicateLayer}
           data-testid={`button-Duplicate ,${isPage ? "Page" : "Component"}`}
         >
@@ -348,7 +348,7 @@ const ComponentPropsAutoForm: React.FC<ComponentPropsAutoFormProps> = ({
         <Button
           type="button"
           variant="destructive"
-          className="flex-1"
+          className="flex-1 min-w-fit"
           onClick={handleDeleteLayer}
           data-testid={`button-Delete ,${isPage ? "Page" : "Component"}`}
         >
