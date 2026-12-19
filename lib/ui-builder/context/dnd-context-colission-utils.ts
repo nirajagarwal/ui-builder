@@ -1,4 +1,5 @@
 import {
+    type Collision,
     type CollisionDetection,
     pointerWithin,
     rectIntersection,
@@ -16,6 +17,40 @@ interface TransformState {
     positionY: number;
 }
 
+
+// How close (in screen px) the pointer must be to a drop zone to snap to it
+const SNAP_DISTANCE_PX = 28;
+
+type RectLike = { top: number; left: number; bottom: number; right: number };
+
+/**
+ * Returns the closest enabled drop zone to the pointer when it is within `maxDistance`
+ * (in the same coordinate space as the rects), or an empty array.
+ */
+export const findNearestDropZone = (
+    rects: Map<string | number, RectLike>,
+    containers: ReadonlyArray<{ id: string | number; data: { current?: any } }>,
+    point: { x: number; y: number },
+    maxDistance: number
+): Collision[] => {
+    let best: { container: (typeof containers)[number]; distance: number } | null = null;
+    for (const container of containers) {
+        if (container.data.current?.type !== 'drop-zone') continue;
+        const rect = rects.get(container.id);
+        if (!rect) continue;
+        const dx = Math.max(rect.left - point.x, 0, point.x - rect.right);
+        const dy = Math.max(rect.top - point.y, 0, point.y - rect.bottom);
+        const distance = Math.hypot(dx, dy);
+        if (distance <= maxDistance && (!best || distance < best.distance)) {
+            best = { container, distance };
+        }
+    }
+    if (!best) return [];
+    return [{
+        id: best.container.id,
+        data: { droppableContainer: best.container, value: best.distance },
+    } as Collision];
+};
 
 // Custom collision detection that accounts for transform state
 export const createTransformAwareCollisionDetection = (): CollisionDetection => {
@@ -256,6 +291,18 @@ export const createTransformAwareCollisionDetection = (): CollisionDetection => 
             return cachedCollisions;
         }
 
+        // Proximity snap (same coordinate space as the cached-rect check above):
+        // drop zones are thin, so accept the nearest one within a few screen px
+        const snap = findNearestDropZone(
+            droppableRects,
+            droppableContainers,
+            adjustedPointerCoordinates,
+            SNAP_DISTANCE_PX / Math.max(transformState.scale, 0.1)
+        );
+        if (snap.length > 0) {
+            return snap;
+        }
+
         // Final fallback: try original coordinates if adjusted ones didn't work
         // This can happen during rapid auto-scroll when coordinate transformation gets out of sync
         const originalArgs = {
@@ -289,6 +336,17 @@ export const createTransformAwareCollisionDetection = (): CollisionDetection => 
 
 // Helper function to get transform state
 const getTransformState = (): TransformState => {
+    // Prefer the scale the iframe is actually rendered at (screen size / layout size).
+    // The iframe's bounding rect already includes any translate, so positions are 0 here.
+    const iframeElements = getIframeElements();
+    if (iframeElements) {
+        const { iframe } = iframeElements;
+        const rect = iframe.getBoundingClientRect();
+        if (iframe.offsetWidth > 0 && rect.width > 0) {
+            return { scale: rect.width / iframe.offsetWidth, positionX: 0, positionY: 0 };
+        }
+    }
+
     const transformComponent = document.querySelector('[data-testid="transform-component"]');
     let transformState: TransformState = { scale: 1, positionX: 0, positionY: 0 };
 
