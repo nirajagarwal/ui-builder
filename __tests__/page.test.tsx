@@ -4,15 +4,13 @@
 import { render, screen } from "@testing-library/react";
 import Page from "../app/page";
 
-//mock codeblock component
-jest.mock("../components/ui/ui-builder/components/codeblock", () => {
-  return {
-    CodeBlock: () => <div data-testid="codeblock">CodeBlock</div>,
-  };
-});
+jest.mock("@/app/platform/builder-with-pages", () => ({
+  BuilderWithPages: () => <div data-testid="builder-with-pages" />,
+}));
 
-it("Main Component", async () => {
+it("renders the designer with the sample page on the home route", async () => {
   render(<Page />);
   const mainPage = await screen.findByTestId("main-page");
   expect(mainPage).toBeInTheDocument();
+  expect(screen.getByTestId("builder-with-pages")).toBeInTheDocument();
 });

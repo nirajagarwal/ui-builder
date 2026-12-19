@@ -129,6 +129,7 @@ const hero = () =>
       btn("Link", { variant: "link" }),
       btn("Destructive", { variant: "destructive" }),
     ], "Hero actions"),
+    el("a", { href: "/docs", className: "text-sm font-medium text-primary underline underline-offset-4" }, "Read the documentation"),
   ], "Hero");
 
 const buttonsAndBadges = () =>
@@ -184,7 +185,7 @@ const typography = () =>
     demo("Lists and links", [
       el("ul", { className: "list-disc pl-6" }, [el("li", {}, "Unordered item"), el("li", {}, "Another item")]),
       el("ol", { className: "list-decimal pl-6" }, [el("li", {}, "First step"), el("li", {}, "Second step")]),
-      el("a", { href: "https://uibuilder.app", target: "_blank", className: "text-primary underline" }, "Documentation link"),
+      el("a", { href: "/docs", className: "text-primary underline" }, "Documentation link"),
     ], "flex flex-col gap-3"),
     demo("Image and aspect ratio", [
       el("AspectRatio", { ratio: 16 / 9, className: "w-full overflow-hidden rounded-md bg-muted" }, [
@@ -615,7 +616,7 @@ const footer = () =>
   div("flex flex-col items-center gap-2 border-t pt-8 text-center", [
     p("Built with UI Builder. Edit this page freely.", "text-sm text-muted-foreground"),
     div("flex gap-4 text-sm", [
-      el("a", { href: "https://uibuilder.app", className: "underline" }, "Docs"),
+      el("a", { href: "/docs", className: "underline" }, "Documentation"),
       el("a", { href: "https://github.com/olliethedev/ui-builder", className: "underline" }, "GitHub"),
     ], "Footer links"),
   ], "Footer");
