@@ -283,21 +283,21 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
       panels.push({
         title: "Page Config",
         content: panelConfig.pageConfigPanel,
-        defaultSize: showRightPanel ? 25 : 33,
+        defaultSize: showRightPanel ? 20 : 25,
       });
     }
     
     panels.push({
       title: "UI Editor",
       content: panelConfig.editorPanel,
-      defaultSize: showLeftPanel && showRightPanel ? 50 : (showLeftPanel || showRightPanel ? 67 : 100),
+      defaultSize: showLeftPanel && showRightPanel ? 60 : (showLeftPanel || showRightPanel ? 75 : 100),
     });
     
     if (showRightPanel) {
       panels.push({
         title: "Props",
         content: panelConfig.propsPanel,
-        defaultSize: showLeftPanel ? 25 : 33,
+        defaultSize: showLeftPanel ? 20 : 25,
       });
     }
     
@@ -503,7 +503,7 @@ export const getDefaultPanelConfigValues = ( tabsContent: TabsContentConfig, nav
       />
     ),
     propsPanel: (
-      <PropsPanel className="px-4 pt-4 pb-20 md:pb-4 overflow-y-auto relative size-full" />
+      <PropsPanel className="px-4 pt-4 pb-20 md:pb-0 overflow-y-auto relative size-full" />
     ),
   };
 };
