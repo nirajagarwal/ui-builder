@@ -16,7 +16,7 @@ import {
 } from "react-zoom-pan-pinch";
 
 import LayerRenderer from "@/components/ui/ui-builder/layer-renderer";
-import { DndContextProvider, useComponentDragContext } from "@/lib/ui-builder/context/dnd-context";
+import { MaybeDndContextProvider, useComponentDragContext } from "@/lib/ui-builder/context/dnd-context";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/lib/ui-builder/store/editor-store";
 import { AddComponentsPopover } from "@/components/ui/ui-builder/internal/components/add-component-popover";
@@ -248,7 +248,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({ className }) => {
   );
 
   return (
-    <DndContextProvider>
+    <MaybeDndContextProvider>
       <EditorPanelContent
         className={className}
         selectedLayerId={selectedLayerId}
@@ -262,7 +262,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({ className }) => {
         autoZoomToSelected={false}
         onSelectElement={onSelectElement}
       />
-    </DndContextProvider>
+    </MaybeDndContextProvider>
   );
 };
 

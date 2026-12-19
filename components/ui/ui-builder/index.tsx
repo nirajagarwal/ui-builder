@@ -35,6 +35,8 @@ import type {
 } from "@/components/ui/ui-builder/types";
 import { TailwindThemePanel } from "@/components/ui/ui-builder/internal/tailwind-theme-panel";
 import { ConfigPanel } from "@/components/ui/ui-builder/internal/config-panel";
+import { ComponentLibrary } from "@/components/ui/ui-builder/internal/components/component-library";
+import { DndContextProvider } from "@/lib/ui-builder/context/dnd-context";
 import { VariablesPanel } from "@/components/ui/ui-builder/internal/variables-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -43,6 +45,8 @@ import { Toaster } from "@/components/ui/sonner";
  * TabsContentConfig defines the structure for the content of the page config panel tabs.
  */
 export interface TabsContentConfig {
+  /** Persistent component library (drag or click to add). Rendered as the first tab when provided. */
+  library?: { title: string; content: React.ReactNode };
   layers: { title: string; content: React.ReactNode };
   appearance?: { title: string; content: React.ReactNode };
   data?: { title: string; content: React.ReactNode };
@@ -325,6 +329,7 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
   }, [mainPanels]);
 
   return (
+    <DndContextProvider>
     <div
       data-testid="component-editor"
       className="flex flex-col w-full flex-grow h-dvh"
@@ -373,6 +378,7 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
         </div>
       </div>
     </div>
+    </DndContextProvider>
   );
 }
 
@@ -391,20 +397,27 @@ export function PageConfigPanel({
   className: string;
   tabsContent: TabsContentConfig;
 }) {
-  const { layers, appearance, data } = tabsContent;
-  const tabCount = 1 + (appearance ? 1 : 0) + (data ? 1 : 0);
+  const { library, layers, appearance, data } = tabsContent;
+  const tabCount = 1 + (library ? 1 : 0) + (appearance ? 1 : 0) + (data ? 1 : 0);
+  const tabsListStyle = { gridTemplateColumns: `repeat(${tabCount}, minmax(0, 1fr))` };
   
   return (
     <Tabs
       data-testid="page-config-panel"
-      defaultValue="layers"
+      defaultValue={library ? "library" : "layers"}
       className={className}
     >
-      <TabsList className={`grid grid-cols-${tabCount} mx-4`}>
+      <TabsList className="grid mx-4" style={tabsListStyle}>
+        {library && <TabsTrigger value="library">{library.title}</TabsTrigger>}
         <TabsTrigger value="layers">{layers.title}</TabsTrigger>
         {appearance && <TabsTrigger value="appearance">{appearance.title}</TabsTrigger>}
         {data && <TabsTrigger value="variables">{data.title}</TabsTrigger>}
       </TabsList>
+      {library && (
+        <TabsContent value="library" className="mt-2">
+          {library.content}
+        </TabsContent>
+      )}
       <TabsContent value="layers">
         {layers.content}
       </TabsContent>
@@ -450,6 +463,7 @@ export function defaultConfigTabsContent(
   );
 
   return {
+    library: { title: "Add", content: <ComponentLibrary className="h-[calc(100dvh-10rem)]" /> },
     layers: { title: "Layers", content: <LayersPanel /> },
     appearance: { title: "Appearance", content: (
       <div className="py-2 px-4 gap-2 flex flex-col overflow-y-auto overflow-x-auto">
