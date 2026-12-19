@@ -147,7 +147,7 @@ export const DndContextProvider: React.FC<DndContextProviderProps> = ({ children
           onDragCancel={handleDragCancel}
         >
           {children}
-          <TransformAwareDragOverlay>
+          <TransformAwareDragOverlay usePortal={!newComponentType}>
             {(activeLayerId || newComponentType) ? (
               <DragOverlayContent 
                 layerId={activeLayerId || undefined} 

@@ -329,13 +329,15 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
   }, [mainPanels]);
 
   return (
-    <DndContextProvider>
     <div
       data-testid="component-editor"
       className="flex flex-col w-full flex-grow h-dvh"
     >
       {panelConfig.navBar}
       {/* Desktop Layout */}
+      {/* Each layout gets its own DnD context: both are mounted (one is CSS-hidden), and
+          sharing one context would make their drop zones collide on identical ids. */}
+      <DndContextProvider>
       <div className="hidden md:flex flex-1 overflow-hidden">
         <ResizablePanelGroup
           direction="horizontal"
@@ -355,7 +357,9 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
           ))}
         </ResizablePanelGroup>
       </div>
+      </DndContextProvider>
       {/* Mobile Layout */}
+      <DndContextProvider>
       <div className="flex size-full flex-col md:hidden overflow-hidden ">
         {selectedPanel?.content}
         <div className="absolute bottom-4 left-4 right-4 z-50">
@@ -377,8 +381,8 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
           </div>
         </div>
       </div>
+      </DndContextProvider>
     </div>
-    </DndContextProvider>
   );
 }
 

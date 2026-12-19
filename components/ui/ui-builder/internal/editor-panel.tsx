@@ -17,6 +17,7 @@ import {
 
 import LayerRenderer from "@/components/ui/ui-builder/layer-renderer";
 import { MaybeDndContextProvider, useComponentDragContext } from "@/lib/ui-builder/context/dnd-context";
+import { useDndContext } from "@/lib/ui-builder/context/dnd-contexts";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/lib/ui-builder/store/editor-store";
 import { AddComponentsPopover } from "@/components/ui/ui-builder/internal/components/add-component-popover";
@@ -297,6 +298,7 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
   onSelectElement,
 }) => {
   const { isDragging: isComponentDragging } = useComponentDragContext();
+  const { newComponentType } = useDndContext();
   const [resizing, setResizing] = useState(false);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({ 
     width: 1000, 
@@ -391,8 +393,10 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
   const autoFrameProps = useMemo(() => ({
     height: frameSize.height,
     className: cn("shadow-lg", widthClass, heightClass),
-    pointerEventsEnabled: pointerEventsEnabled
-  }), [frameSize.height, widthClass, heightClass, pointerEventsEnabled]);
+    // While dragging a new component in from outside, the iframe must not swallow pointer
+    // events or the parent document stops receiving pointermove/pointerup.
+    pointerEventsEnabled: pointerEventsEnabled && !newComponentType
+  }), [frameSize.height, widthClass, heightClass, pointerEventsEnabled, newComponentType]);
 
   // Memoize LayerRenderer props
   const layerRendererProps = useMemo(() => ({

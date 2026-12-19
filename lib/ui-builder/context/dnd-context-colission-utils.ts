@@ -23,32 +23,53 @@ const SNAP_DISTANCE_PX = 28;
 
 type RectLike = { top: number; left: number; bottom: number; right: number };
 
+export interface DropZoneEntry {
+    container: { id: string | number; data: { current?: any } };
+    /** Live rect of the node, in its own document's viewport coordinates. */
+    rect: RectLike;
+    /** True when the node lives inside the canvas iframe. */
+    inFrame: boolean;
+}
+
+const distanceToRect = (rect: RectLike, point: { x: number; y: number }) => {
+    const dx = Math.max(rect.left - point.x, 0, point.x - rect.right);
+    const dy = Math.max(rect.top - point.y, 0, point.y - rect.bottom);
+    return Math.hypot(dx, dy);
+};
+
 /**
- * Returns the closest enabled drop zone to the pointer when it is within `maxDistance`
- * (in the same coordinate space as the rects), or an empty array.
+ * Picks the drop zone under (or nearest to) the pointer.
+ * `framePoint` is the pointer in iframe-viewport CSS px; `screenPoint` is in parent viewport px.
+ * Zones containing the pointer win (smallest first); otherwise the nearest zone within
+ * `snapPx` screen pixels is chosen.
  */
-export const findNearestDropZone = (
-    rects: Map<string | number, RectLike>,
-    containers: ReadonlyArray<{ id: string | number; data: { current?: any } }>,
-    point: { x: number; y: number },
-    maxDistance: number
+export const pickDropZone = (
+    entries: DropZoneEntry[],
+    framePoint: { x: number; y: number },
+    screenPoint: { x: number; y: number },
+    scale: number,
+    snapPx: number = SNAP_DISTANCE_PX
 ): Collision[] => {
-    let best: { container: (typeof containers)[number]; distance: number } | null = null;
-    for (const container of containers) {
-        if (container.data.current?.type !== 'drop-zone') continue;
-        const rect = rects.get(container.id);
-        if (!rect) continue;
-        const dx = Math.max(rect.left - point.x, 0, point.x - rect.right);
-        const dy = Math.max(rect.top - point.y, 0, point.y - rect.bottom);
-        const distance = Math.hypot(dx, dy);
-        if (distance <= maxDistance && (!best || distance < best.distance)) {
-            best = { container, distance };
+    let best: { entry: DropZoneEntry; distance: number; area: number } | null = null;
+    for (const entry of entries) {
+        if (entry.container.data.current?.type !== 'drop-zone') continue;
+        const point = entry.inFrame ? framePoint : screenPoint;
+        const unit = entry.inFrame ? Math.max(scale, 0.1) : 1;
+        const distance = distanceToRect(entry.rect, point) * unit; // screen px
+        if (distance > snapPx) continue;
+        const area = (entry.rect.right - entry.rect.left) * (entry.rect.bottom - entry.rect.top);
+        if (
+            !best ||
+            distance < best.distance ||
+            (distance === best.distance && area < best.area)
+        ) {
+            best = { entry, distance, area };
         }
     }
     if (!best) return [];
     return [{
-        id: best.container.id,
-        data: { droppableContainer: best.container, value: best.distance },
+        id: best.entry.container.id,
+        data: { droppableContainer: best.entry.container, value: best.distance },
     } as Collision];
 };
 
@@ -60,6 +81,33 @@ export const createTransformAwareCollisionDetection = (): CollisionDetection => 
         }
 
         const transformState = getTransformState();
+
+        // Primary path: measure drop zones live (dnd-kit's cached rects can be stale/zero for
+        // zones that mount after the drag starts) and compare in each node's own coordinates.
+        {
+            const frame = getIframeElements();
+            const frameBox = frame ? frame.iframe.getBoundingClientRect() : null;
+            const scale = transformState.scale || 1;
+            const framePoint = frameBox
+                ? {
+                    x: (pointerCoordinates.x - frameBox.left) / scale,
+                    y: (pointerCoordinates.y - frameBox.top) / scale,
+                }
+                : pointerCoordinates;
+            const entries: DropZoneEntry[] = [];
+            droppableContainers.forEach((container) => {
+                const node = container.node.current;
+                if (!node) return;
+                const r = node.getBoundingClientRect();
+                entries.push({
+                    container,
+                    rect: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
+                    inFrame: node.ownerDocument !== document,
+                });
+            });
+            const hit = pickDropZone(entries, framePoint, pointerCoordinates, scale);
+            if (hit.length > 0) return hit;
+        }
 
         // Get iframe and its current scroll position (force fresh read)
         const iframeElements = getIframeElements();
@@ -289,18 +337,6 @@ export const createTransformAwareCollisionDetection = (): CollisionDetection => 
                 console.debug(`Found collisions with cached rects ${ isAtTop ? '(at top)' : '(mid-scroll)' }:`, cachedCollisions.map(c => c.id));
             }
             return cachedCollisions;
-        }
-
-        // Proximity snap (same coordinate space as the cached-rect check above):
-        // drop zones are thin, so accept the nearest one within a few screen px
-        const snap = findNearestDropZone(
-            droppableRects,
-            droppableContainers,
-            adjustedPointerCoordinates,
-            SNAP_DISTANCE_PX / Math.max(transformState.scale, 0.1)
-        );
-        if (snap.length > 0) {
-            return snap;
         }
 
         // Final fallback: try original coordinates if adjusted ones didn't work
