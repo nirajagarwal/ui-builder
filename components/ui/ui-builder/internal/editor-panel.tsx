@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ResizableWrapper } from "@/components/ui/ui-builder/internal/canvas/resizable-wrapper";
 import AutoFrame from "@/components/ui/ui-builder/internal/canvas/auto-frame";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { CanvasToolbar } from "@/components/ui/ui-builder/internal/components/canvas-toolbar";
 import { CanvasBreadcrumb } from "@/components/ui/ui-builder/internal/components/canvas-breadcrumb";
 import { LayerContextMenuPortal } from "@/components/ui/ui-builder/internal/components/layer-context-menu-portal";
 
@@ -516,6 +517,23 @@ const EditorPanelContent: React.FC<EditorPanelContentProps> = ({
           </div>
         </TransformComponent>
       </TransformWrapper>
+      {Array.isArray(layers) && layers.length === 0 && (
+        <div
+          data-testid="canvas-empty-state"
+          className="pointer-events-none absolute inset-0 z-[999] flex items-center justify-center"
+        >
+          <div className="max-w-xs rounded-xl border border-dashed bg-background/90 p-6 text-center shadow-sm">
+            <h3 className="text-base font-semibold">This page is empty</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Pick a component or block from the <strong>Add</strong> tab, drag it onto the canvas,
+              or press <kbd className="rounded border bg-muted px-1 text-xs">⌘K</kbd> to search.
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="pointer-events-none absolute top-3 left-0 right-0 z-[1000] flex justify-center">
+        <CanvasToolbar className="pointer-events-auto" />
+      </div>
       <div className="pointer-events-none absolute bottom-4 left-16 right-44 z-[1000] flex justify-center">
         <CanvasBreadcrumb className="pointer-events-auto" />
       </div>

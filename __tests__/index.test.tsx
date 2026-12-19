@@ -94,6 +94,10 @@ jest.mock("../components/ui/ui-builder/internal/components/component-library", (
   ComponentLibrary: () => <div data-testid="component-library" />,
 }));
 
+jest.mock("../components/ui/ui-builder/internal/components/command-palette", () => ({
+  CommandPalette: () => <div data-testid="command-palette" />,
+}));
+
 jest.mock("../components/ui/ui-builder/internal/components/nav", () => ({
   NavBar: () => <div data-testid="nav">Nav</div>,
 }));

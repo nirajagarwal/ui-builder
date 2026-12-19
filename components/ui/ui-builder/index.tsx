@@ -37,6 +37,7 @@ import { TailwindThemePanel } from "@/components/ui/ui-builder/internal/tailwind
 import { ConfigPanel } from "@/components/ui/ui-builder/internal/config-panel";
 import { ComponentLibrary } from "@/components/ui/ui-builder/internal/components/component-library";
 import { DndContextProvider } from "@/lib/ui-builder/context/dnd-context";
+import { CommandPalette } from "@/components/ui/ui-builder/internal/components/command-palette";
 import { VariablesPanel } from "@/components/ui/ui-builder/internal/variables-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -334,6 +335,7 @@ function MainLayout({ panelConfig }: { panelConfig: PanelConfig }) {
       className="flex flex-col w-full flex-grow h-dvh"
     >
       {panelConfig.navBar}
+      <CommandPalette />
       {/* Desktop Layout */}
       {/* Each layout gets its own DnD context: both are mounted (one is CSS-hidden), and
           sharing one context would make their drop zones collide on identical ids. */}
